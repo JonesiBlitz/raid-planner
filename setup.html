@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Leader setup guide · Raid Planner</title>
+<style>
+:root{
+  --bg:#0f1115;--panel:#171a21;--panel2:#1f232c;--line:#2b303b;--text:#e8eaef;--muted:#9aa3b2;
+  --accent:#e0aa45;--teal:#3fb6a8;--bad:#e46a6a;--good:#5cc77a;--radius:10px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:1.65rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:0 0 10px}
+p{margin:0 0 10px}
+a{color:var(--teal)}
+.back{display:inline-block;margin-bottom:16px;font-size:.9rem}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:0 0 16px}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 18px 44px}
+ol.steps>li:last-child{padding-bottom:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#1d1404;font-weight:700;display:grid;place-items:center;font-size:.9rem}
+ol.steps ul{margin:6px 0 0;padding-left:18px}
+ol.steps ul li{margin-bottom:3px}
+b{font-weight:650}
+code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.88em}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:.85rem;margin:8px 0}
+.menu{color:var(--accent);font-weight:600}
+.tip{color:var(--muted);font-size:.9rem;margin-top:6px}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+button,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--muted)}
+button.primary,.btn.primary{background:var(--accent);color:#1d1404;border-color:var(--accent);font-weight:650}
+button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.status{font-size:.9rem;color:var(--muted)}
+.status.ok{color:var(--good)}.status.err{color:var(--bad)}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Back to the planner</a>
+<h1>Leader setup guide</h1>
+<p class="sub">Set up your own Google Sheet to collect your group’s answers. It takes about 5 minutes and is free. The answers stay in your sheet; nobody else sees them.</p>
+
+<div class="card">
+  <h2>What you need</h2>
+  <ul class="plain">
+    <li>A Google account.</li>
+    <li>The script code. The button in step 3 copies it for you.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Steps</h2>
+  <ol class="steps">
+    <li>
+      Create a blank Google Sheet: go to <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Name it something like <i>Raid planner</i>.
+    </li>
+    <li>
+      In the sheet, open <span class="menu">Extensions → Apps Script</span>. A code editor opens in a new tab.
+    </li>
+    <li>
+      Delete the code that is already in the editor and paste in the planner script.
+      <div class="inline">
+        <button type="button" class="primary" id="copy">Copy the script</button>
+        <a class="btn" href="Code.gs" target="_blank" rel="noopener">View it</a>
+        <span class="status" id="copyStatus" role="status"></span>
+      </div>
+    </li>
+    <li>
+      Near the top of the script, change this line:
+      <pre>const ADMIN_KEY = 'CHANGE-ME';</pre>
+      to a secret of your own, for example:
+      <pre>const ADMIN_KEY = 'quaggan-pancakes-42';</pre>
+      Then click <b>Save</b> (the disk icon).
+      <p class="tip">Your admin key lets you see and delete answers. Don’t reuse a real password.</p>
+    </li>
+    <li>
+      Click <span class="menu">Deploy → New deployment</span>. Click the gear next to <i>Select type</i> and choose <b>Web app</b>. Set:
+      <ul>
+        <li>Execute as: <b>Me</b></li>
+        <li>Who has access: <b>Anyone</b></li>
+      </ul>
+      Then click <b>Deploy</b>.
+    </li>
+    <li>
+      Google asks you to authorize the script. Choose your account. You’ll see a warning that Google <i>hasn’t verified this app</i>. That’s expected for your own script: click <b>Advanced → Go to (project name) (unsafe) → Allow</b>.
+      <p class="tip">The script can only use the spreadsheet it’s attached to.</p>
+    </li>
+    <li>
+      Copy the <b>Web app URL</b>. It ends in <code>/exec</code>.
+    </li>
+    <li>
+      Open the <a href="./">planner</a>, paste the URL, enter a group name and your admin key, and click <b>Test and make links</b>. You get two links:
+      <ul>
+        <li><b>Raider link</b>: post it in Discord or guild chat.</li>
+        <li><b>Leader link</b>: keep it private. It contains your admin key and opens your leader view.</li>
+      </ul>
+      <div class="inline"><a class="btn primary" href="./">Go to leader setup</a></div>
+    </li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>Good to know</h2>
+  <ul class="plain">
+    <li><b>More than one group:</b> repeat step 8 with a different group name. Each group gets its own tab in the same sheet and its own links.</li>
+    <li><b>Changing the script later</b> (for example a new admin key): edit the code, then go to <span class="menu">Deploy → Manage deployments</span>, click the pencil, choose <b>Version: New version</b>, and click <b>Deploy</b>. The URL stays the same. Saving alone doesn’t update the live script.</li>
+    <li><b>Your sheet</b> shows every answer in readable columns, one row per raider.</li>
+    <li><b>Who can submit:</b> anyone with the raider link can add an answer. Only someone with your admin key can see or delete answers in the planner. Don’t use it to collect anything sensitive.</li>
+    <li><b>Just looking?</b> Try the <a href="./?api=demo&amp;g=demo&amp;n=Demo+Squad#admin=demo">demo leader view</a>. It needs no setup, and demo answers stay in your browser.</li>
+  </ul>
+</div>
+</main>
+<script>
+"use strict";
+const btn = document.getElementById('copy'), st = document.getElementById('copyStatus');
+btn.addEventListener('click', async () => {
+  st.className = 'status'; st.textContent = 'Copying…';
+  try {
+    const res = await fetch('Code.gs', {cache: 'no-cache'});
+    if (!res.ok) throw new Error();
+    const code = await res.text();
+    try { await navigator.clipboard.writeText(code); }
+    catch {
+      const t = document.createElement('textarea'); t.value = code; document.body.append(t); t.select();
+      const ok = document.execCommand('copy'); t.remove();
+      if (!ok) throw new Error();
+    }
+    st.className = 'status ok'; st.textContent = 'Copied. Paste it into the Apps Script editor.';
+  } catch {
+    st.className = 'status err'; st.textContent = 'Could not copy. Use “View it” and copy the text by hand.';
+  }
+});
+</script>
+</body>
+</html>
