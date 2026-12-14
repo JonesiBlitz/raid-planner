@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Raid Planner</title>
+<style>
+:root{
+  --bg:#0f1115;--panel:#171a21;--panel2:#1f232c;--line:#2b303b;--text:#e8eaef;--muted:#9aa3b2;
+  --accent:#e0aa45;--teal:#3fb6a8;--bad:#e46a6a;--good:#5cc77a;--radius:10px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.45}
+main{max-width:1120px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:1.65rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:0 0 4px}
+h3{font-size:.95rem;margin:0 0 8px}
+p{margin:0 0 10px}
+a{color:var(--teal)}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:0 0 16px}
+.card>.hint{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+label.f{display:block;font-size:.84rem;color:var(--muted);margin:0 0 5px}
+input[type=text],input[type=url],input[type=password],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inline>input{flex:1;min-width:200px}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:#1d1404;border-color:var(--accent);font-weight:650}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--bad)}
+button.link{background:none;border:0;padding:0;color:var(--teal);text-decoration:underline}
+button:disabled{opacity:.55;cursor:default}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+.status{font-size:.9rem;min-height:1.3em;margin-top:10px}
+.status.err{color:var(--bad)}.status.ok{color:var(--good)}
+.warn{color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+
+/* segmented choice */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap;vertical-align:middle}
+.seg label{position:relative;margin:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;padding:6px 11px;font-size:.84rem;cursor:pointer;color:var(--muted);border-right:1px solid var(--line);white-space:nowrap}
+.seg label:last-child span{border-right:0}
+.seg input:checked+span{background:var(--teal);color:#05221e;font-weight:650}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-2px}
+.lv{width:100%;border-collapse:collapse}
+.lv td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.lv tr:last-child td{border-bottom:0}
+.lv td:first-child{padding-right:14px;width:40%}
+.lv .hint{display:block;font-size:.78rem;color:var(--muted)}
+
+/* weekly grid */
+.wk{display:grid;grid-template-columns:58px repeat(7,minmax(0,1fr));user-select:none;-webkit-user-select:none;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.wk .hd{text-align:center;font-size:.8rem;padding:7px 0;font-weight:650;border-bottom:1px solid var(--line);background:var(--panel)}
+.wk .tl{font-size:.7rem;color:var(--muted);text-align:right;padding-right:7px;height:15px;line-height:15px;touch-action:pan-y;background:var(--panel)}
+.wk .cell{height:15px;border-left:1px solid var(--line);font-size:.66rem;line-height:15px;text-align:center;color:#fff;font-variant-numeric:tabular-nums}
+.wk .cell.hr{box-shadow:inset 0 1px 0 #363c49}
+.wk.edit .cell{cursor:pointer;touch-action:none}
+.wk.edit .cell:hover{background:#2c3340}
+.wk.edit .cell.on{background:var(--teal)}
+.wk .cell.full{box-shadow:inset 0 0 0 1px var(--accent)}
+.wk .cell.pick{box-shadow:inset 0 0 0 2px #fff}
+.wk.heat .cell{cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:8px;align-items:center}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:inline-block;font-size:.76rem;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.chip.l3{border-color:var(--accent);color:var(--accent)}
+.chip.l2{border-color:var(--teal);color:var(--teal)}
+.chip.l1{color:var(--muted)}
+.chip.ok{border-color:var(--good);color:var(--good)}
+.chip.no{border-color:var(--bad);color:var(--bad)}
+.win{border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-bottom:9px;cursor:pointer;background:var(--panel2)}
+.win:hover,.win:focus-visible{border-color:var(--muted)}
+.win .top{display:flex;justify-content:space-between;gap:10px;font-weight:650;margin-bottom:6px}
+.big{font-size:1.05rem}
+.tbl-wrap{overflow-x:auto}
+table.people{width:100%;border-collapse:collapse;font-size:.86rem}
+table.people th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.people td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.wingbar{display:flex;gap:2px}
+.wingbar span{width:20px;height:16px;border-radius:3px;font-size:.62rem;line-height:16px;text-align:center;color:#111;background:#39404d}
+.wingbar .w1{background:#6c7584}.wingbar .w2{background:var(--teal)}.wingbar .w3{background:var(--accent)}
+.names{margin:6px 0 0;padding-left:18px}
+.names li{margin-bottom:3px}
+footer{color:var(--muted);font-size:.8rem;margin-top:28px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+
+/* ===== Game data – edit these lists to taste ===== */
+const ROLES = [
+  {id:'heal_quick', label:'Heal Quickness', hint:'healer giving quickness'},
+  {id:'heal_alac',  label:'Heal Alacrity',  hint:'healer giving alacrity'},
+  {id:'dps_quick',  label:'Quickness DPS',  hint:'boon DPS giving quickness'},
+  {id:'dps_alac',   label:'Alacrity DPS',   hint:'boon DPS giving alacrity'},
+  {id:'power',      label:'Power DPS'},
+  {id:'condi',      label:'Condi DPS'},
+  {id:'tank',       label:'Tank'},
+  {id:'kite',       label:'Kiter / special role', hint:'hand-kite, pylons, lamp, etc.'},
+];
+const ROLE_LEVELS = ['Never','Learning','Comfortable','Main'];
+const WINGS = ['Spirit Vale','Salvation Pass','Stronghold of the Faithful','Bastion of the Penitent',
+  'Hall of Chains','Mythwright Gambit','The Key of Ahdashim','Mount Balrior'];
+const WING_LEVELS = ['Never','Tried','Cleared','Can teach'];
+const EXP_LEVELS = ['New to raids','A few clears','Regular raider','Veteran / leads runs'];
+const SQUAD = 10;
+
+/* ===== Time slots: a week of 30-minute slots, Monday 00:00 = 0 ===== */
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const SLOT_MIN = 30, SPD = 48, NSLOT = 336;
+
+/* ===== helpers ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const mod = (a, n) => ((a % n) + n) % n;
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+function setStatus(el, msg, kind) { el.textContent = msg || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = h('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 1400); }
+}
+function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} }
+function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
+
+/* ===== time zones ===== */
+const LOCAL_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
+function allZones() {
+  let z;
+  try { z = Intl.supportedValuesOf('timeZone').slice(); }
+  catch { z = ['Europe/London','Europe/Paris','Europe/Berlin','Europe/Warsaw','Europe/Stockholm','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Sao_Paulo','Australia/Sydney','Asia/Tokyo','Asia/Singapore']; }
+  for (const x of ['UTC', LOCAL_TZ]) if (!z.includes(x)) z.unshift(x);
+  return z;
+}
+function validTz(tz) { try { new Intl.DateTimeFormat('en-US', {timeZone: tz}); return true; } catch { return false; } }
+const offCache = new Map();
+/* minutes to add to UTC to get local time in tz, right now */
+function tzOffset(tz) {
+  if (offCache.has(tz)) return offCache.get(tz);
+  let off = 0;
+  try {
+    const now = Math.floor(Date.now() / 60000) * 60000, p = {};
+    for (const x of new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'}).formatToParts(new Date(now))) p[x.type] = x.value;
+    off = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - now) / 60000);
+  } catch {}
+  offCache.set(tz, off);
+  return off;
+}
+function offLabel(tz) {
+  const o = tzOffset(tz), a = Math.abs(o);
+  return `UTC${o < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''}`;
+}
+function shiftSlots(slots, fromTz, toTz) {
+  const d = tzOffset(toTz) - tzOffset(fromTz);
+  return d ? slots.map(i => mod(Math.round((i * SLOT_MIN + d) / SLOT_MIN), NSLOT)) : slots.slice();
+}
+const timeFmt = new Intl.DateTimeFormat(undefined, {hour: 'numeric', minute: '2-digit', timeZone: 'UTC'});
+const fmtMin = m => timeFmt.format(new Date(Date.UTC(2024, 0, 1, 0, mod(m, 1440))));
+const slotLabel = i => `${DAYS[Math.floor(mod(i, NSLOT) / SPD)]} ${fmtMin((mod(i, NSLOT) % SPD) * SLOT_MIN)}`;
+const nowIn = tz => new Intl.DateTimeFormat(undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: tz}).format(new Date());
+function rangesText(slots) {
+  const set = new Set(slots), out = [];
+  for (let d = 0; d < 7; d++) {
+    let r = 0;
+    while (r < SPD) {
+      if (!set.has(d * SPD + r)) { r++; continue; }
+      let e = r; while (e < SPD && set.has(d * SPD + e)) e++;
+      out.push(`${DAYS[d]} ${fmtMin(r * SLOT_MIN)}–${fmtMin(e * SLOT_MIN)}`);
+      r = e;
+    }
+  }
+  return out.join('; ');
+}
+function tzSelect(value) {
+  const s = h('select', null, allZones().map(z => h('option', {value: z, text: z.replace(/_/g, ' ')})));
+  s.value = validTz(value) ? value : LOCAL_TZ;
+  return s;
+}
+
+/* ===== config from the link ===== */
+const qs = new URLSearchParams(location.search);
+const hs = new URLSearchParams(location.hash.slice(1));
+const API_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+const GROUP_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const cfg = {
+  api: qs.get('api') || '',
+  group: (qs.get('g') || '').toLowerCase(),
+  name: (qs.get('n') || '').slice(0, 60),
+  key: hs.get('admin') || '',
+  edit: hs.get('edit') || '',
+};
+const BASE = location.href.split(/[?#]/)[0];
+function raiderLink(api, g, n) { return BASE + '?' + new URLSearchParams(n ? {api, g, n} : {api, g}); }
+function leaderLink(api, g, n, key) { return raiderLink(api, g, n) + '#' + new URLSearchParams({admin: key}); }
+
+/* ===== server calls ===== */
+async function call(action, payload = {}, conf = cfg) {
+  if (conf.api === 'demo') return demoCall(action, payload, conf);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+  let res;
+  try {
+    res = await fetch(conf.api, {method: 'POST', body: JSON.stringify({action, group: conf.group, ...payload}), signal: ctl.signal});
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'The script took too long to answer. Try again.'
+      : 'Could not reach the script. Check the link, and that the script is deployed with access "Anyone".');
+  } finally { clearTimeout(t); }
+  let data;
+  try { data = await res.json(); }
+  catch { throw new Error('The script did not answer properly. The link must be the web app URL ending in /exec.'); }
+  if (!data.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+/* demo mode: answers live only in this browser */
+function demoAll(conf) { try { return JSON.parse(load('rp-demo:' + conf.group)) || []; } catch { return []; } }
+async function demoCall(action, p, conf) {
+  await new Promise(r => setTimeout(r, 200));
+  const all = demoAll(conf), save = a => store('rp-demo:' + conf.group, JSON.stringify(a));
+  const needKey = () => { if (p.key !== 'demo') throw new Error('Wrong admin key.'); };
+  switch (action) {
+    case 'ping': return {ok: true, version: 1, keySet: true};
+    case 'checkKey': needKey(); return {ok: true};
+    case 'submit': {
+      const i = p.token ? all.findIndex(e => e.token === p.token) : -1;
+      const token = i >= 0 ? p.token : 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      const e = {...p.entry, token, updated: new Date().toISOString()};
+      delete e.rolesText; delete e.wingsText; delete e.availText;
+      if (i >= 0) all[i] = e; else all.push(e);
+      save(all);
+      return {ok: true, token, updated: e.updated};
+    }
+    case 'mine': return {ok: true, entry: all.find(e => e.token === p.token) || null};
+    case 'list': needKey(); return {ok: true, entries: all};
+    case 'delete': needKey(); save(all.filter(e => e.token !== p.token)); return {ok: true};
+    case 'seed': needKey(); save(all.concat(sampleRaiders())); return {ok: true};
+    case 'wipe': needKey(); save([]); return {ok: true};
+  }
+  throw new Error('Unknown action.');
+}
+function sampleRaiders() {
+  const people = [['Aurelia','Europe/London'],['Brisk','Europe/Berlin'],['Cinderfall','Europe/Berlin'],['Dovetail','America/New_York'],
+    ['Emberlyn','Europe/Paris'],['Fennick','Europe/Warsaw'],['Grue','America/Chicago'],['Halcyon','Europe/Stockholm'],
+    ['Iskra','Europe/London'],['Juno','America/Toronto'],['Kestrel','Australia/Sydney'],['Lumen','Europe/Madrid']];
+  const r = n => Math.floor(Math.random() * n);
+  return people.map(([name, tz], k) => {
+    const slots = [];
+    for (let d = 0; d < 7; d++) {
+      if (Math.random() < (d >= 5 ? .75 : .6)) { const s = 36 + r(4); for (let x = s; x < Math.min(SPD, s + 6 + 2 * r(4)); x++) slots.push(d * SPD + x); }
+      if (d >= 5 && Math.random() < .5) for (let x = 26; x < 34; x++) slots.push(d * SPD + x);
+    }
+    const roles = {};
+    for (const ro of ROLES) if (Math.random() < .35) roles[ro.id] = 1 + r(3);
+    if (k < 3) roles[k % 2 ? 'heal_alac' : 'heal_quick'] = 3;
+    if (k >= 3 && k < 6) roles[k % 2 ? 'dps_quick' : 'dps_alac'] = 2 + r(2);
+    return {name, account: name + '.' + (1000 + r(9000)), tz, exp: r(4), roles,
+      wings: WINGS.map(() => r(4)), kp: Math.random() < .5 ? (r(300) + ' LI') : '', notes: '',
+      slots: [...new Set(slots)].sort((a, b) => a - b),
+      token: 's' + Math.random().toString(36).slice(2), updated: new Date(Date.now() - r(5e8)).toISOString()};
+  });
+}
+
+/* ===== UI pieces ===== */
+let segN = 0;
+function seg(name, labels, value = 0) {
+  const id = 'seg' + (++segN);
+  return h('div', {class: 'seg', role: 'radiogroup', 'data-name': name},
+    labels.map((l, v) => h('label', null,
+      h('input', {type: 'radio', name: id, value: v, checked: v === value}),
+      h('span', {text: l}))));
+}
+function segGet(root, name) { const c = root.querySelector(`.seg[data-name="${name}"] input:checked`); return c ? +c.value : 0; }
+function segSet(root, name, v) { const c = root.querySelectorAll(`.seg[data-name="${name}"] input`)[v | 0]; if (c) c.checked = true; }
+
+function weekGrid(cls) {
+  const el = h('div', {class: 'wk ' + cls});
+  el.append(h('div', {class: 'hd'}), ...DAYS.map(d => h('div', {class: 'hd', text: d})));
+  const cells = new Array(NSLOT);
+  for (let r = 0; r < SPD; r++) {
+    el.append(h('div', {class: 'tl', text: r % 2 ? '' : fmtMin(r * SLOT_MIN)}));
+    for (let d = 0; d < 7; d++) {
+      const i = d * SPD + r;
+      el.append(cells[i] = h('div', {class: 'cell' + (r % 2 ? '' : ' hr'), 'data-i': i}));
+    }
+  }
+  return {el, cells};
+}
+/* drag paints a rectangle (days × times) from the first cell to the current one */
+function paintable(grid, sel, onChange) {
+  let painting = false, adding = true, start = 0, before = null;
+  const apply = cur => {
+    const d0 = Math.floor(start / SPD), r0 = start % SPD, d1 = Math.floor(cur / SPD), r1 = cur % SPD;
+    const [da, db] = d0 < d1 ? [d0, d1] : [d1, d0], [ra, rb] = r0 < r1 ? [r0, r1] : [r1, r0];
+    for (let i = 0; i < NSLOT; i++) {
+      const d = Math.floor(i / SPD), r = i % SPD;
+      const inRect = d >= da && d <= db && r >= ra && r <= rb;
+      const on = inRect ? adding : before.has(i);
+      on ? sel.add(i) : sel.delete(i);
+      grid.cells[i].classList.toggle('on', on);
+    }
+  };
+  grid.el.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.cell'); if (!c || e.button > 0) return;
+    e.preventDefault(); painting = true; start = +c.dataset.i; adding = !sel.has(start); before = new Set(sel); apply(start);
+  });
+  grid.el.addEventListener('pointermove', e => {
+    if (!painting) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest('.cell');
+    if (c && grid.el.contains(c)) apply(+c.dataset.i);
+  });
+  const end = () => { if (painting) { painting = false; onChange(); } };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+}
+const lv = (e, id) => (e.roles && +e.roles[id]) || 0;
+const can = (e, id) => lv(e, id) >= 2;
+function roleChips(e, min = 1) {
+  return h('div', {class: 'chips'}, ROLES.filter(r => lv(e, r.id) >= min).sort((a, b) => lv(e, b.id) - lv(e, a.id))
+    .map(r => h('span', {class: 'chip l' + lv(e, r.id), title: ROLE_LEVELS[lv(e, r.id)], text: r.label})));
+}
+
+/* Squad check: two subgroups, each needs one healer + one boon DPS covering quickness + alacrity. */
+function comp(people) {
+  const pairs = [];
+  for (const a of people) for (const b of people) {
+    if (a === b) continue;
+    if (can(a, 'heal_quick') && can(b, 'dps_alac')) pairs.push([a, 'Heal Quickness', b, 'Alacrity DPS']);
+    if (can(a, 'heal_alac') && can(b, 'dps_quick')) pairs.push([a, 'Heal Alacrity', b, 'Quickness DPS']);
+  }
+  let plan = null;
+  outer: for (let x = 0; x < pairs.length; x++) for (let y = x + 1; y < pairs.length; y++) {
+    const [a, , b] = pairs[x], [c, , d] = pairs[y];
+    if (a !== c && a !== d && b !== c && b !== d) { plan = [pairs[x], pairs[y]]; break outer; }
+  }
+  return {
+    n: people.length,
+    healers: people.filter(e => can(e, 'heal_quick') || can(e, 'heal_alac')).length,
+    tanks: people.filter(e => can(e, 'tank')).length,
+    plan,
+  };
+}
+function compView(c) {
+  return h('div', null,
+    h('div', {class: 'chips'},
+      h('span', {class: 'chip ' + (c.n >= SQUAD ? 'ok' : 'no'), text: `${c.n} / ${SQUAD} players`}),
+      h('span', {class: 'chip ' + (c.plan ? 'ok' : 'no'), text: c.plan ? 'Boons covered' : 'Boons not covered'}),
+      h('span', {class: 'chip', text: `${c.healers} healer${c.healers === 1 ? '' : 's'}`}),
+      h('span', {class: 'chip', text: `${c.tanks} tank${c.tanks === 1 ? '' : 's'}`})),
+    c.plan ? h('p', {class: 'small muted', style: 'margin:6px 0 0'},
+      'Possible subgroups: ' + c.plan.map(([a, ra, b, rb]) => `${a.name} (${ra}) + ${b.name} (${rb})`).join('  |  ')) : null);
+}
+
+/* ===== view: leader setup ===== */
+function renderSetup(root) {
+  const saved = (() => { try { return JSON.parse(load('rp-setup')) || {}; } catch { return {}; } })();
+  const apiIn = h('input', {type: 'url', placeholder: 'https://script.google.com/macros/s/…/exec', value: saved.api || ''});
+  const nameIn = h('input', {type: 'text', maxlength: 60, placeholder: 'Tuesday Static', value: saved.n || ''});
+  const gIn = h('input', {type: 'text', maxlength: 40, placeholder: 'tuesday-static', value: saved.g || ''});
+  const keyIn = h('input', {type: 'password', maxlength: 100, placeholder: 'the ADMIN_KEY you put in the script', value: saved.key || ''});
+  let gTouched = !!saved.g;
+  nameIn.addEventListener('input', () => { if (!gTouched) gIn.value = slug(nameIn.value); });
+  gIn.addEventListener('input', () => { gTouched = true; });
+  const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  const st = h('div', {class: 'status'});
+  const out = h('div', {class: 'card', hidden: true});
+
+  const read = () => {
+    const c = {api: apiIn.value.trim(), group: (gIn.value.trim() || slug(nameIn.value)).toLowerCase(), name: nameIn.value.trim(), key: keyIn.value};
+    if (!API_RE.test(c.api) && c.api !== 'demo') throw new Error('The script link should look like https://script.google.com/macros/s/…/exec');
+    if (!GROUP_RE.test(c.group)) throw new Error('Group id: use lowercase letters, numbers and dashes, e.g. tuesday-static.');
+    if (!c.key) throw new Error('Enter your admin key.');
+    return c;
+  };
+  const go = async () => {
+    let c;
+    try { c = read(); } catch (e) { return setStatus(st, e.message, 'err'); }
+    setStatus(st, 'Checking the script…');
+    try {
+      const p = await call('ping', {}, c);
+      if (!p.keySet) return setStatus(st, 'Connected, but the script still has ADMIN_KEY = "CHANGE-ME". Change it, then deploy a new version.', 'err');
+      await call('checkKey', {key: c.key}, c);
+    } catch (e) { return setStatus(st, e.message, 'err'); }
+    setStatus(st, 'Connected. Your links are ready below.', 'ok');
+    store('rp-setup', JSON.stringify({api: c.api, g: c.group, n: c.name, key: c.key}));
+    const rl = raiderLink(c.api, c.group, c.name), ll = leaderLink(c.api, c.group, c.name, c.key);
+    out.replaceChildren(
+      h('h2', {text: 'Your links'}),
+      h('p', {class: 'hint muted small', text: 'Share the raider link with your group. Keep the leader link to yourself: it contains your admin key.'}),
+      linkRow('Raider link (share this)', rl),
+      linkRow('Leader link (private)', ll, true));
+    out.hidden = false;
+  };
+  function linkRow(label, url, open) {
+    const inp = h('input', {type: 'text', readonly: true, value: url, onfocus: e => e.target.select()});
+    const cp = h('button', {type: 'button', text: 'Copy', onclick: () => copyText(url, cp)});
+    return h('div', {style: 'margin-bottom:14px'}, h('label', {class: 'f', text: label}),
+      h('div', {class: 'inline'}, inp, cp, open ? h('button', {type: 'button', text: 'Open', onclick: () => { location.href = url; }}) : null));
+  }
+
+  root.append(
+    h('h1', {text: 'Raid planner'}),
+    h('p', {class: 'sub', text: 'Collect availability, roles and experience from your raid group. Everyone answers in their own time zone; you see it in yours.'}),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Leader setup'}),
+      h('p', {class: 'hint', text: 'First set up the Google Sheet script from the setup guide (about 5 minutes). Then fill this in to get your links.'}),
+      h('div', {class: 'row'},
+        h('div', null, h('label', {class: 'f', text: 'Script web app URL'}), apiIn),
+        h('div', null, h('label', {class: 'f', text: 'Group name (shown to raiders)'}), nameIn)),
+      h('div', {class: 'row', style: 'margin-top:14px'},
+        h('div', null, h('label', {class: 'f', text: 'Group id (becomes the sheet tab name)'}), gIn),
+        h('div', null, h('label', {class: 'f', text: 'Admin key'}), keyIn)),
+      h('p', {class: 'small muted', style: 'margin-top:12px'}, 'One script can hold several groups: use a different group id for each.'),
+      h('div', {class: 'inline', style: 'margin-top:6px'}, h('button', {type: 'button', class: 'primary', text: 'Test and make links', onclick: go})),
+      st),
+    out,
+    h('div', {class: 'card'},
+      h('h2', {text: 'Just looking?'}),
+      h('p', {class: 'hint', text: 'Try it without a script. Demo answers are kept only in this browser.'}),
+      h('div', {class: 'inline'},
+        h('a', {href: raiderLink('demo', 'demo', 'Demo Squad')}, 'Demo raider form'),
+        h('span', {class: 'muted', text: '·'}),
+        h('a', {href: leaderLink('demo', 'demo', 'Demo Squad', 'demo')}, 'Demo leader view'))),
+    footer());
+}
+
+/* ===== view: raider form ===== */
+function renderForm(root) {
+  const title = cfg.name || cfg.group;
+  const tokKey = 'rp-token:' + cfg.api + ':' + cfg.group;
+  let token = cfg.edit || load(tokKey) || '';
+  const sel = new Set();
+
+  const banner = h('div', {class: 'card small', hidden: true});
+  const nameIn = h('input', {type: 'text', maxlength: 40, autocomplete: 'nickname', placeholder: 'What the squad calls you'});
+  const accIn = h('input', {type: 'text', maxlength: 40, placeholder: 'Name.1234'});
+  const kpIn = h('input', {type: 'text', maxlength: 60, placeholder: 'e.g. 150 LI, or your killproof.me id'});
+  const notesIn = h('textarea', {maxlength: 500, placeholder: 'Anything the lead should know: CMs you want, nights you prefer, gear you are still building…'});
+  const tzSel = tzSelect(LOCAL_TZ);
+  const nowEl = h('span', {class: 'small muted'});
+  const showNow = () => { nowEl.textContent = `It is ${nowIn(tzSel.value)} there right now (${offLabel(tzSel.value)}).`; };
+  tzSel.addEventListener('change', showNow); showNow();
+  const countEl = h('span', {class: 'small muted'});
+  const showCount = () => { countEl.textContent = sel.size ? `${sel.size / 2} hours a week selected` : 'Nothing selected yet'; };
+
+  const grid = weekGrid('edit');
+  paintable(grid, sel, showCount);
+  const refreshGrid = () => { grid.cells.forEach((c, i) => c.classList.toggle('on', sel.has(i))); showCount(); };
+  const copyDay = h('select', null, DAYS.map((d, k) => h('option', {value: k, text: d})));
+  const doCopy = () => {
+    const from = +copyDay.value;
+    for (let d = 0; d < 7; d++) if (d !== from) for (let r = 0; r < SPD; r++) { const i = d * SPD + r; sel.has(from * SPD + r) ? sel.add(i) : sel.delete(i); }
+    refreshGrid();
+  };
+
+  const form = h('form', {novalidate: true});
+  const st = h('div', {class: 'status'});
+  const saveBtn = h('button', {type: 'submit', class: 'primary', text: 'Save my answers'});
+  const done = h('div', {class: 'card', hidden: true});
+
+  form.append(
+    h('div', {class: 'card'},
+      h('h2', {text: 'About you'}),
+      h('div', {class: 'row', style: 'margin-top:12px'},
+        h('div', null, h('label', {class: 'f', text: 'Name *'}), nameIn),
+        h('div', null, h('label', {class: 'f', text: 'GW2 account name'}), accIn)),
+      h('div', {style: 'margin-top:14px'}, h('label', {class: 'f', text: 'Overall raid experience'}), seg('exp', EXP_LEVELS)),
+      h('div', {class: 'row', style: 'margin-top:14px'},
+        h('div', null, h('label', {class: 'f', text: 'Kill proof / LI (optional)'}), kpIn),
+        h('div', null, h('label', {class: 'f', text: 'Your time zone'}), tzSel, h('div', {style: 'margin-top:4px'}, nowEl)))),
+    h('div', {class: 'card'},
+      h('h2', {text: 'When can you raid?'}),
+      h('p', {class: 'hint'}, 'Click and drag to mark the times you are usually free each week, in ', h('b', {text: 'your'}), ' time. Drag over marked times to unmark them. On a phone, scroll by dragging the time column on the left.'),
+      grid.el,
+      h('div', {class: 'inline', style: 'margin-top:10px;justify-content:space-between'},
+        countEl,
+        h('div', {class: 'inline'},
+          h('span', {class: 'small muted', text: 'Copy'}), copyDay,
+          h('button', {type: 'button', text: 'to every day', onclick: doCopy}),
+          h('button', {type: 'button', text: 'Clear', onclick: () => { sel.clear(); refreshGrid(); }})))),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Roles you have played'}),
+      h('p', {class: 'hint', text: '“Comfortable” means you could fill it on most bosses without help.'}),
+      h('table', {class: 'lv'}, h('tbody', null, ROLES.map(r => h('tr', null,
+        h('td', null, r.label, r.hint ? h('span', {class: 'hint', text: r.hint}) : null),
+        h('td', null, seg('role_' + r.id, ROLE_LEVELS))))))),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Raid wing experience'}),
+      h('table', {class: 'lv'}, h('tbody', null, WINGS.map((w, k) => h('tr', null,
+        h('td', null, `W${k + 1} `, h('span', {class: 'muted', text: w})),
+        h('td', null, seg('wing_' + k, WING_LEVELS))))))),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Notes'}),
+      h('div', {style: 'margin-top:10px'}, notesIn),
+      h('div', {class: 'inline', style: 'margin-top:14px'}, saveBtn),
+      st));
+
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const name = nameIn.value.trim();
+    if (!name) { setStatus(st, 'Please enter your name.', 'err'); nameIn.focus(); return; }
+    if (!sel.size) { setStatus(st, 'Mark at least one time you could raid.', 'err'); grid.el.scrollIntoView({block: 'center'}); return; }
+    const slots = [...sel].sort((a, b) => a - b);
+    const roles = {};
+    for (const r of ROLES) { const v = segGet(form, 'role_' + r.id); if (v) roles[r.id] = v; }
+    const wings = WINGS.map((_, k) => segGet(form, 'wing_' + k));
+    const entry = {
+      name, account: accIn.value.trim(), tz: tzSel.value, exp: segGet(form, 'exp'), roles, wings,
+      kp: kpIn.value.trim(), notes: notesIn.value.trim(), slots,
+      rolesText: ROLES.filter(r => roles[r.id]).map(r => `${r.label}: ${ROLE_LEVELS[roles[r.id]]}`).join(', '),
+      wingsText: wings.map((v, k) => v ? `W${k + 1}: ${WING_LEVELS[v]}` : '').filter(Boolean).join(', '),
+      availText: rangesText(slots),
+    };
+    saveBtn.disabled = true; setStatus(st, 'Saving…');
+    try {
+      const r = await call('submit', {token, entry});
+      token = r.token; store(tokKey, token);
+      setStatus(st, 'Saved.', 'ok');
+      showDone();
+    } catch (e) { setStatus(st, e.message, 'err'); }
+    finally { saveBtn.disabled = false; }
+  });
+
+  function showDone() {
+    const link = BASE + location.search + '#' + new URLSearchParams({edit: token});
+    const inp = h('input', {type: 'text', readonly: true, value: link, onfocus: e => e.target.select()});
+    const cp = h('button', {type: 'button', text: 'Copy', onclick: () => copyText(link, cp)});
+    done.replaceChildren(
+      h('h2', {text: 'Thanks, your answers are saved'}),
+      h('p', {class: 'small muted', text: 'To change them later, open the group link again on this device, or keep this personal edit link (don’t share it):'}),
+      h('div', {class: 'inline'}, inp, cp));
+    done.hidden = false;
+    done.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+  function fill(e) {
+    nameIn.value = e.name || ''; accIn.value = e.account || ''; kpIn.value = e.kp || ''; notesIn.value = e.notes || '';
+    if (validTz(e.tz)) { tzSel.value = e.tz; showNow(); }
+    segSet(form, 'exp', e.exp);
+    for (const r of ROLES) segSet(form, 'role_' + r.id, lv(e, r.id));
+    WINGS.forEach((_, k) => segSet(form, 'wing_' + k, (e.wings || [])[k] || 0));
+    sel.clear(); for (const i of e.slots || []) if (i >= 0 && i < NSLOT) sel.add(i);
+    refreshGrid();
+    banner.replaceChildren(
+      `You are editing the answers you saved ${e.updated ? 'on ' + new Date(e.updated).toLocaleString() : 'before'}. `,
+      h('button', {type: 'button', class: 'link', text: 'Start a new answer instead', onclick: () => {
+        store(tokKey, null); location.href = BASE + location.search; }}));
+    banner.hidden = false;
+  }
+
+  root.append(
+    h('h1', {text: title}),
+    h('p', {class: 'sub', text: 'Tell your raid lead when you can play and what you like to run. Times are in your own time zone; the lead sees them converted to theirs.'}),
+    banner, form, done, footer());
+  showCount();
+
+  if (token) {
+    setStatus(st, 'Loading your saved answers…');
+    call('mine', {token}).then(r => {
+      setStatus(st, '');
+      if (r.entry) fill(r.entry); else { token = ''; store(tokKey, null); }
+    }).catch(e => setStatus(st, 'Could not load your saved answers: ' + e.message, 'err'));
+  }
+}
+
+/* ===== view: leader dashboard ===== */
+function renderAdmin(root) {
+  const title = cfg.name || cfg.group;
+  let entries = [], viewTz = validTz(load('rp-viewtz')) ? load('rp-viewtz') : LOCAL_TZ, picked = null, sets = [];
+  const tzSel = tzSelect(viewTz);
+  const lenSel = h('select', null, [1, 1.5, 2, 2.5, 3, 4].map(x => h('option', {value: x * 2, text: x + (x === 1 ? ' hour' : ' hours')})));
+  lenSel.value = load('rp-len') || '4';
+  const st = h('div', {class: 'status'});
+  const heatWrap = h('div'), detail = h('div'), best = h('div'), people = h('div');
+  const countEl = h('span', {class: 'muted small'});
+  const rl = raiderLink(cfg.api, cfg.group, cfg.name);
+  const cpBtn = h('button', {type: 'button', text: 'Copy raider link', onclick: () => copyText(rl, cpBtn)});
+
+  tzSel.addEventListener('change', () => { viewTz = tzSel.value; store('rp-viewtz', viewTz); draw(); });
+  lenSel.addEventListener('change', () => { store('rp-len', lenSel.value); draw(); });
+
+  const demoTools = cfg.api === 'demo' ? h('div', {class: 'inline'},
+    h('button', {type: 'button', text: 'Add 12 sample raiders', onclick: async () => { await call('seed', {key: cfg.key}); refresh(); }}),
+    h('button', {type: 'button', class: 'danger', text: 'Clear demo', onclick: async () => { await call('wipe', {key: cfg.key}); refresh(); }})) : null;
+
+  root.append(
+    h('h1', {text: title + ' — leader view'}),
+    h('p', {class: 'sub'}, 'Everything below is shown in the time zone you pick. ', countEl),
+    h('div', {class: 'card'},
+      h('div', {class: 'row'},
+        h('div', null, h('label', {class: 'f', text: 'Show times in'}), tzSel),
+        h('div', null, h('label', {class: 'f', text: 'Raid length'}), lenSel)),
+      h('div', {class: 'inline', style: 'margin-top:14px'},
+        h('button', {type: 'button', text: 'Refresh', onclick: () => refresh()}),
+        cpBtn,
+        h('button', {type: 'button', text: 'Download CSV', onclick: () => csv()}),
+        demoTools),
+      st),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Best raid times'}),
+      h('p', {class: 'hint', text: 'Windows where the most people are free for the whole raid. Click one to see it on the week grid.'}),
+      best),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Week at a glance'}),
+      h('p', {class: 'hint', text: 'Numbers show how many people are free in each half hour. Click a cell to see who can do a raid starting then.'}),
+      h('div', {class: 'split'}, h('div', null, heatWrap), detail)),
+    h('div', {class: 'card'}, h('h2', {text: 'Raiders'}), people),
+    footer());
+
+  async function refresh() {
+    setStatus(st, 'Loading answers…');
+    try {
+      const r = await call('list', {key: cfg.key});
+      entries = (r.entries || []).filter(e => e && e.name).map(e => ({...e,
+        tz: validTz(e.tz) ? e.tz : 'UTC', slots: Array.isArray(e.slots) ? e.slots.filter(i => i >= 0 && i < NSLOT) : []}));
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+      setStatus(st, '');
+      draw();
+    } catch (e) {
+      setStatus(st, e.message, 'err');
+    }
+  }
+
+  function freeFor(s, len) { return entries.filter((e, k) => { for (let j = 0; j < len; j++) if (!sets[k].has((s + j) % NSLOT)) return false; return true; }); }
+  function windowLabel(s, len) { return `${slotLabel(s)} – ${fmtMin(((s + len) % SPD) * SLOT_MIN)}`; }
+
+  function draw() {
+    countEl.textContent = `${entries.length} ${entries.length === 1 ? 'person has' : 'people have'} answered.`;
+    sets = entries.map(e => new Set(shiftSlots(e.slots, e.tz, viewTz)));
+    const len = +lenSel.value;
+
+    // heat grid
+    const counts = new Array(NSLOT).fill(0);
+    sets.forEach(s => s.forEach(i => counts[i]++));
+    const max = Math.max(1, ...counts);
+    const g = weekGrid('heat');
+    g.cells.forEach((c, i) => {
+      const n = counts[i];
+      c.title = `${slotLabel(i)} · ${n} free`;
+      if (n) { c.textContent = n; c.style.background = `rgba(63,182,168,${(0.12 + 0.78 * n / max).toFixed(3)})`; }
+      if (n >= SQUAD) c.classList.add('full');
+      if (picked != null && mod(i - picked, NSLOT) < len) c.classList.add('pick');
+      c.addEventListener('click', () => { picked = i; draw(); });
+    });
+    heatWrap.replaceChildren(g.el, h('div', {class: 'legend'},
+      h('span', null, h('span', {class: 'sw', style: 'background:rgba(63,182,168,.2)'}), 'few'),
+      h('span', null, h('span', {class: 'sw', style: 'background:rgba(63,182,168,.9)'}), 'most'),
+      h('span', null, h('span', {class: 'sw', style: 'box-shadow:inset 0 0 0 1px var(--accent)'}), `${SQUAD}+ free`),
+      h('span', null, h('span', {class: 'sw', style: 'box-shadow:inset 0 0 0 2px #fff'}), 'selected raid')));
+
+    // detail
+    if (picked == null) detail.replaceChildren(h('p', {class: 'muted small', text: 'Click a cell on the grid, or a suggested time above.'}));
+    else {
+      const free = freeFor(picked, len), freeSet = new Set(free);
+      const others = entries.filter(e => !freeSet.has(e));
+      detail.replaceChildren(
+        h('h3', {class: 'big', text: windowLabel(picked, len)}),
+        compView(comp(free)),
+        h('h3', {style: 'margin-top:14px', text: `Free for the whole raid (${free.length})`}),
+        free.length ? h('ul', {class: 'names'}, free.map(e => h('li', null, h('b', {text: e.name}), ' ', roleChips(e, 2))))
+          : h('p', {class: 'muted small', text: 'Nobody.'}),
+        others.length ? h('details', {style: 'margin-top:10px'}, h('summary', {class: 'small muted', text: `Not free (${others.length})`}),
+          h('p', {class: 'small muted', style: 'margin-top:6px', text: others.map(e => e.name).join(', ')})) : null);
+    }
+
+    // best windows
+    const cands = [];
+    for (let s = 0; s < NSLOT; s++) { const f = freeFor(s, len); if (f.length) cands.push({s, f}); }
+    cands.sort((a, b) => b.f.length - a.f.length || a.s - b.s);
+    const chosen = [];
+    for (const c of cands) {
+      if (chosen.some(x => Math.min(mod(c.s - x.s, NSLOT), mod(x.s - c.s, NSLOT)) < len)) continue;
+      chosen.push(c); if (chosen.length >= 6) break;
+    }
+    best.replaceChildren(...(chosen.length ? chosen.map(c => {
+      const w = h('div', {class: 'win', tabindex: 0, role: 'button'},
+        h('div', {class: 'top'}, h('span', {text: windowLabel(c.s, len)}), h('span', {class: 'muted', text: `${c.f.length} free`})),
+        compView(comp(c.f)),
+        h('p', {class: 'small muted', style: 'margin:6px 0 0', text: c.f.map(e => e.name).join(', ')}));
+      const pick = () => { picked = c.s; draw(); heatWrap.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+      w.addEventListener('click', pick);
+      w.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      return w;
+    }) : [h('p', {class: 'muted small', text: entries.length ? 'No time works for anyone for that long. Try a shorter raid.' : 'No answers yet. Share the raider link with your group.'})]));
+
+    // people table
+    people.replaceChildren(entries.length ? h('div', {class: 'tbl-wrap'}, h('table', {class: 'people'},
+      h('thead', null, h('tr', null, ['Name', 'Time zone', 'Experience', 'Roles', 'Wings', 'Hours / wk', 'Notes', ''].map(t => h('th', {text: t})))),
+      h('tbody', null, entries.map(e => {
+        const diff = (tzOffset(e.tz) - tzOffset(viewTz)) / 60;
+        return h('tr', null,
+          h('td', null, h('b', {text: e.name}), e.account ? h('div', {class: 'muted small', text: e.account}) : null,
+            e.kp ? h('div', {class: 'muted small', text: e.kp}) : null),
+          h('td', null, e.tz.replace(/_/g, ' '), h('div', {class: 'muted small',
+            text: diff ? `${diff > 0 ? '+' : ''}${diff}h vs you · now ${nowIn(e.tz)}` : 'same as you'})),
+          h('td', {text: EXP_LEVELS[e.exp | 0] || ''}),
+          h('td', null, roleChips(e)),
+          h('td', null, h('div', {class: 'wingbar'}, WINGS.map((w, k) => {
+            const v = (e.wings || [])[k] | 0;
+            return h('span', {class: 'w' + v, title: `W${k + 1} ${w}: ${WING_LEVELS[v]}`, text: k + 1});
+          }))),
+          h('td', {text: String(e.slots.length / 2)}),
+          h('td', {class: 'small', text: e.notes || ''}),
+          h('td', null, h('button', {type: 'button', class: 'danger small', text: 'Remove', onclick: async () => {
+            if (!confirm(`Remove ${e.name}'s answers? This cannot be undone.`)) return;
+            try { await call('delete', {key: cfg.key, token: e.token}); refresh(); } catch (err) { setStatus(st, err.message, 'err'); }
+          }})));
+      })))) : h('p', {class: 'muted small', text: 'No answers yet.'}),
+      h('div', {class: 'legend'}, 'Wings: ',
+        ...WING_LEVELS.map((l, v) => h('span', null, h('span', {class: 'sw w' + v, style: `background:${['#39404d', '#6c7584', 'var(--teal)', 'var(--accent)'][v]}`}), l)),
+        h('span', null, ' · Roles: ', h('span', {class: 'chip l3', text: 'Main'}), ' ', h('span', {class: 'chip l2', text: 'Comfortable'}), ' ', h('span', {class: 'chip l1', text: 'Learning'}))));
+  }
+
+  function csv() {
+    const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const head = ['Name', 'Account', 'Time zone', 'Experience', ...ROLES.map(r => r.label), ...WINGS.map((w, k) => `W${k + 1} ${w}`),
+      'Kill proof', 'Notes', `Availability (${viewTz})`, 'Updated'];
+    const lines = [head.map(q).join(',')].concat(entries.map(e => [
+      e.name, e.account, e.tz, EXP_LEVELS[e.exp | 0], ...ROLES.map(r => ROLE_LEVELS[lv(e, r.id)]),
+      ...WINGS.map((_, k) => WING_LEVELS[(e.wings || [])[k] | 0]), e.kp, e.notes,
+      rangesText(shiftSlots(e.slots, e.tz, viewTz)), e.updated].map(q).join(',')));
+    const a = h('a', {href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv'})), download: `${cfg.group}-raiders.csv`});
+    document.body.append(a); a.click(); a.remove();
+  }
+
+  draw();
+  refresh();
+}
+
+function footer() {
+  return h('footer', null, 'Answers go only to the group leader’s own Google Sheet. Each person’s times are saved in their own time zone and converted when viewed, so daylight-saving changes are handled.');
+}
+
+/* ===== start ===== */
+(function start() {
+  const root = $('#app');
+  const badApi = cfg.api && cfg.api !== 'demo' && !API_RE.test(cfg.api);
+  if (badApi || (cfg.group && !GROUP_RE.test(cfg.group))) {
+    root.append(h('h1', {text: 'This link looks broken'}), h('p', {class: 'sub', text: 'Ask your raid lead for a fresh link.'}));
+    return;
+  }
+  if (!cfg.api || !cfg.group) renderSetup(root);
+  else if (cfg.key) renderAdmin(root);
+  else renderForm(root);
+  if (cfg.name) document.title = cfg.name + ' · Raid Planner';
+})();
+</script>
+</body>
+</html>
