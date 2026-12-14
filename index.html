@@ -119,6 +119,8 @@ const WINGS = ['Spirit Vale','Salvation Pass','Stronghold of the Faithful','Bast
 const WING_LEVELS = ['Never','Tried','Cleared','Can teach'];
 const EXP_LEVELS = ['New to raids','A few clears','Regular raider','Veteran / leads runs'];
 const SQUAD = 10;
+const GUIDE_URL = 'https://github.com/JonesiBlitz/raid-planner/blob/main/SETUP.md';
+const SCRIPT_URL = 'https://github.com/JonesiBlitz/raid-planner/blob/main/Code.gs';
 
 /* ===== Time slots: a week of 30-minute slots, Monday 00:00 = 0 ===== */
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -428,7 +430,11 @@ function renderSetup(root) {
     h('p', {class: 'sub', text: 'Collect availability, roles and experience from your raid group. Everyone answers in their own time zone; you see it in yours.'}),
     h('div', {class: 'card'},
       h('h2', {text: 'Leader setup'}),
-      h('p', {class: 'hint', text: 'First set up the Google Sheet script from the setup guide (about 5 minutes). Then fill this in to get your links.'}),
+      h('p', {class: 'hint'}, 'First set up the Google Sheet script by following the ',
+        h('a', {href: GUIDE_URL, target: '_blank', rel: 'noopener'}, 'setup guide'),
+        ' (about 5 minutes). You will need ',
+        h('a', {href: SCRIPT_URL, target: '_blank', rel: 'noopener'}, 'the script code'),
+        '. Then fill this in to get your links.'),
       h('div', {class: 'row'},
         h('div', null, h('label', {class: 'f', text: 'Script web app URL'}), apiIn),
         h('div', null, h('label', {class: 'f', text: 'Group name (shown to raiders)'}), nameIn)),
