@@ -281,7 +281,7 @@ function sampleRaiders() {
     if (k < 3) roles[k % 2 ? 'heal_alac' : 'heal_quick'] = 3;
     if (k >= 3 && k < 6) roles[k % 2 ? 'dps_quick' : 'dps_alac'] = 2 + r(2);
     return {name, account: name + '.' + (1000 + r(9000)), tz, exp: r(4), roles,
-      wings: WINGS.map(() => r(4)), kp: Math.random() < .5 ? (r(300) + ' LI') : '', notes: '',
+      wings: WINGS.map(() => r(4)), notes: '',
       slots: [...new Set(slots)].sort((a, b) => a - b),
       token: 's' + Math.random().toString(36).slice(2), updated: new Date(Date.now() - r(5e8)).toISOString()};
   });
@@ -459,7 +459,6 @@ function renderForm(root) {
   const banner = h('div', {class: 'card small', hidden: true});
   const nameIn = h('input', {type: 'text', maxlength: 40, autocomplete: 'nickname', placeholder: 'What the squad calls you'});
   const accIn = h('input', {type: 'text', maxlength: 40, placeholder: 'Name.1234'});
-  const kpIn = h('input', {type: 'text', maxlength: 60, placeholder: 'e.g. 150 LI, or your killproof.me id'});
   const notesIn = h('textarea', {maxlength: 500, placeholder: 'Anything the lead should know: CMs you want, nights you prefer, gear you are still building…'});
   const tzSel = tzSelect(LOCAL_TZ);
   const nowEl = h('span', {class: 'small muted'});
@@ -491,7 +490,6 @@ function renderForm(root) {
         h('div', null, h('label', {class: 'f', text: 'GW2 account name'}), accIn)),
       h('div', {style: 'margin-top:14px'}, h('label', {class: 'f', text: 'Overall raid experience'}), seg('exp', EXP_LEVELS)),
       h('div', {class: 'row', style: 'margin-top:14px'},
-        h('div', null, h('label', {class: 'f', text: 'Kill proof / LI (optional)'}), kpIn),
         h('div', null, h('label', {class: 'f', text: 'Your time zone'}), tzSel, h('div', {style: 'margin-top:4px'}, nowEl)))),
     h('div', {class: 'card'},
       h('h2', {text: 'When can you raid?'}),
@@ -531,7 +529,7 @@ function renderForm(root) {
     const wings = WINGS.map((_, k) => segGet(form, 'wing_' + k));
     const entry = {
       name, account: accIn.value.trim(), tz: tzSel.value, exp: segGet(form, 'exp'), roles, wings,
-      kp: kpIn.value.trim(), notes: notesIn.value.trim(), slots,
+      notes: notesIn.value.trim(), slots,
       rolesText: ROLES.filter(r => roles[r.id]).map(r => `${r.label}: ${ROLE_LEVELS[roles[r.id]]}`).join(', '),
       wingsText: wings.map((v, k) => v ? `W${k + 1}: ${WING_LEVELS[v]}` : '').filter(Boolean).join(', '),
       availText: rangesText(slots),
@@ -558,7 +556,7 @@ function renderForm(root) {
     done.scrollIntoView({behavior: 'smooth', block: 'center'});
   }
   function fill(e) {
-    nameIn.value = e.name || ''; accIn.value = e.account || ''; kpIn.value = e.kp || ''; notesIn.value = e.notes || '';
+    nameIn.value = e.name || ''; accIn.value = e.account || ''; notesIn.value = e.notes || '';
     if (validTz(e.tz)) { tzSel.value = e.tz; showNow(); }
     segSet(form, 'exp', e.exp);
     for (const r of ROLES) segSet(form, 'role_' + r.id, lv(e, r.id));
@@ -713,8 +711,7 @@ function renderAdmin(root) {
       h('tbody', null, entries.map(e => {
         const diff = (tzOffset(e.tz) - tzOffset(viewTz)) / 60;
         return h('tr', null,
-          h('td', null, h('b', {text: e.name}), e.account ? h('div', {class: 'muted small', text: e.account}) : null,
-            e.kp ? h('div', {class: 'muted small', text: e.kp}) : null),
+          h('td', null, h('b', {text: e.name}), e.account ? h('div', {class: 'muted small', text: e.account}) : null),
           h('td', null, e.tz.replace(/_/g, ' '), h('div', {class: 'muted small',
             text: diff ? `${diff > 0 ? '+' : ''}${diff}h vs you · now ${nowIn(e.tz)}` : 'same as you'})),
           h('td', {text: EXP_LEVELS[e.exp | 0] || ''}),
@@ -738,10 +735,10 @@ function renderAdmin(root) {
   function csv() {
     const q = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const head = ['Name', 'Account', 'Time zone', 'Experience', ...ROLES.map(r => r.label), ...WINGS.map((w, k) => `W${k + 1} ${w}`),
-      'Kill proof', 'Notes', `Availability (${viewTz})`, 'Updated'];
+      'Notes', `Availability (${viewTz})`, 'Updated'];
     const lines = [head.map(q).join(',')].concat(entries.map(e => [
       e.name, e.account, e.tz, EXP_LEVELS[e.exp | 0], ...ROLES.map(r => ROLE_LEVELS[lv(e, r.id)]),
-      ...WINGS.map((_, k) => WING_LEVELS[(e.wings || [])[k] | 0]), e.kp, e.notes,
+      ...WINGS.map((_, k) => WING_LEVELS[(e.wings || [])[k] | 0]), e.notes,
       rangesText(shiftSlots(e.slots, e.tz, viewTz)), e.updated].map(q).join(',')));
     const a = h('a', {href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv'})), download: `${cfg.group}-raiders.csv`});
     document.body.append(a); a.click(); a.remove();

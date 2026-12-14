@@ -15,7 +15,7 @@ const MAX_ENTRIES_PER_GROUP = 100;
 const VERSION = 1;
 
 const COLS = ['Token', 'Name', 'Account', 'Time zone', 'Updated', 'Experience',
-  'Roles', 'Wings', 'Kill proof', 'Notes', 'Hours / week', 'Availability (their time)', 'Data'];
+  'Roles', 'Wings', 'Notes', 'Hours / week', 'Availability (their time)', 'Data'];
 const EXP_LEVELS = ['New to raids', 'A few clears', 'Regular raider', 'Veteran / leads runs'];
 
 function doGet() {
@@ -152,7 +152,6 @@ function cleanEntry_(e) {
     exp: lvl_(e.exp, 3),
     roles: roles,
     wings: wings,
-    kp: str_(e.kp, 60),
     notes: str_(e.notes, 500),
     slots: slots,
     rolesText: str_(e.rolesText, 600),
@@ -170,11 +169,11 @@ function cell_(s) {
 function toRow_(token, e) {
   const data = {
     name: e.name, account: e.account, tz: e.tz, exp: e.exp, roles: e.roles, wings: e.wings,
-    kp: e.kp, notes: e.notes, slots: e.slots, updated: e.updated
+    notes: e.notes, slots: e.slots, updated: e.updated
   };
   return [
     token, cell_(e.name), cell_(e.account), e.tz, e.updated, EXP_LEVELS[e.exp],
-    cell_(e.rolesText), cell_(e.wingsText), cell_(e.kp), cell_(e.notes),
+    cell_(e.rolesText), cell_(e.wingsText), cell_(e.notes),
     e.slots.length / 2, cell_(e.availText), JSON.stringify(data)
   ];
 }
