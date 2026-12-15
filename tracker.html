@@ -51,6 +51,21 @@ td.item .hint{color:var(--muted);font-size:.8rem;line-height:1.35;margin-top:2px
 td.item .prep{color:var(--accent);font-size:.8rem;margin-top:2px}
 td.item .cnt{color:var(--muted);font-size:.78rem;float:right;margin-left:8px}
 tr.alldone td.item .nm{color:var(--muted)}
+tr.part td{padding:3px 8px;border-bottom-style:dashed}
+tr.part td.item{padding-left:22px;font-size:.82rem}
+tr.part .pn{color:var(--text)}
+tr.part .src{color:var(--muted)}
+td.na{color:var(--line)}
+.cnt-in{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:7px;padding:1px 5px 1px 2px;background:var(--bg);font-size:.8rem;color:var(--muted)}
+.cnt-in input{width:38px;background:transparent;border:0;color:var(--text);font:inherit;text-align:right;padding:2px}
+.cnt-in.some{border-color:var(--accent)}.cnt-in.some input{color:var(--accent)}
+.cnt-in.full{border-color:var(--good)}.cnt-in.full input{color:var(--good)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.sum h3{font-size:.95rem;margin:0 0 6px;color:var(--accent)}
+.sum ul{margin:0;padding-left:18px;font-size:.9rem}
+.sum li{margin-bottom:4px}
+.sum .who{color:var(--muted)}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
 .cell{width:34px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:1rem;line-height:1;padding:0;color:var(--muted)}
 .cell.s1{background:#3a2f17;border-color:var(--accent);color:var(--accent)}
 .cell.s2{background:#1d3b27;border-color:var(--good);color:var(--good)}
@@ -77,7 +92,19 @@ textarea{width:100%;min-height:180px;background:var(--panel2);color:var(--text);
     <span><button class="cell" tabindex="-1" aria-hidden="true"></button> Not started</span>
     <span><button class="cell s1" tabindex="-1" aria-hidden="true">◐</button> Has the item from outside the raid (ready)</span>
     <span><button class="cell s2" tabindex="-1" aria-hidden="true">✓</button> Collected</span>
-    <span>Click a box to cycle it. Only items that need prep have a “ready” step.</span>
+    <span>Click a box to cycle it. Only items that need prep have a “ready” step. Rows marked ↳ count drops and parts: type how many they have.</span>
+  </div>
+</div>
+
+<div class="card" id="sumCard">
+  <div class="row" style="margin-bottom:10px">
+    <h2 style="margin:0">Raid check</h2>
+    <span style="flex:1"></span>
+    <label class="chk">Focus on <select id="focus"></select></label>
+  </div>
+  <div class="sum">
+    <div><h3>Chest drops still needed</h3><div id="sumDrops"></div></div>
+    <div><h3>Do outside the raid first</h3><div id="sumSteps"></div></div>
   </div>
 </div>
 
@@ -121,24 +148,33 @@ const SECTIONS=[
 ];
 const ITEMS=[
   {id:'living_crystal',s:'w1',n:'Infused Living Crystal',prep:'Living Crystal from the Earth Elemental (Tangled Depths)',h:'Charge it at the pillars after killing Vale Guardian.'},
-  {id:'auric_crystal',s:'w1',n:'Auric Energy Crystal',h:'Energy Crystal drops from Vale Guardian; charge it in the Inner Chamber of Tarir (Auric Basin).'},
+  {id:'auric_crystal',s:'w1',n:'Auric Energy Crystal',h:'Energy Crystal drops from Vale Guardian; charge it in the Inner Chamber of Tarir (Auric Basin).',
+    parts:[{id:'energy_crystal',n:'Energy Crystal',need:1,drop:'Vale Guardian'}]},
   {id:'soul_mirror',s:'w1',n:'Infused Soul Mirror',prep:'Soul Mirror from Burnisher Kengo (Auric Basin)',h:'Charge it at the lit ghost sconce at the exit of Spirit Woods.'},
-  {id:'ectoplasm',s:'w1',n:'Coagulated Ectoplasm',h:'Collect Ectoplasmic Residue in Spirit Woods.'},
-  {id:'spirit_weave',s:'w1',n:'Spirit Weave',h:'Spirit Threads from Gorseval; energize them with a chak gerent kill near the Ley-Line Confluence (Tangled Depths). Combine 5.'},
+  {id:'ectoplasm',s:'w1',n:'Coagulated Ectoplasm',h:'Combine 10 Ectoplasmic Residue (outside the raid; it cannot be combined in an instance).',
+    parts:[{id:'ecto_residue',n:'Ectoplasmic Residue',need:10,drop:'Hidden chests (W1–W3)',note:'rare drop'}]},
+  {id:'spirit_weave',s:'w1',n:'Spirit Weave',h:'Spirit Threads from Gorseval; energize them with a chak gerent kill near the Ley-Line Confluence (Tangled Depths). Combine 5.',
+    parts:[{id:'threads',n:'Spirit Threads',need:5,drop:'Gorseval',note:'1 per week'},
+           {id:'energized',n:'Energized Spirit Threads',need:5,from:'threads',step:'kill a chak gerent at the Ley-Line Confluence, Tangled Depths; 1 thread per gerent'}]},
   {id:'core_flame',s:'w1',n:'Core of Flame',h:'Flame Core from the Sabetha chest.'},
-  {id:'arcane_dust',s:'w2',n:'Arcane Dust',h:'Powdered Aurillium from high above central Tarir + Bloodstone Powder from Salvation Pass.'},
-  {id:'mushroom',s:'w2',n:'Mushroom Medley',prep:'Noxious Mushroom Cap, Mushroom Emperor Gills, Orrian Truffle, Sawgill Mushroom',h:'Combine the four mushrooms.'},
+  {id:'arcane_dust',s:'w2',n:'Arcane Dust',h:'Powdered Aurillium from high above central Tarir + Bloodstone Powder from Salvation Pass.',
+    parts:[{id:'aurillium_powder',n:'Powdered Aurillium',need:1,step:'splendid chest at the end of Sanctum Scramble, Tarir'},
+           {id:'bloodstone_powder',n:'Bloodstone Powder',need:1,drop:'Salvation Pass'}]},
+  {id:'mushroom',s:'w2',n:'Mushroom Medley',h:'Combine the four mushrooms (all found outside the raid; see the wiki).',
+    parts:['Noxious Mushroom Cap','Mushroom Emperor Gills','Orrian Truffle','Sawgill Mushroom'].map(n=>({id:'m_'+n.split(' ')[0].toLowerCase(),n,need:1,step:'get it outside the raid'}))},
   {id:'beehive',s:'w2',n:'Giant Beehive',h:'From the trees high above Salvation Pass.'},
   {id:'vial',s:'w2',n:'Vial of Forsaken Thicket Waters',h:'From the fountains in the Temple of Salvation.'},
   {id:'tonic',s:'w2',n:'Spirit Quest Tonic',h:'Combine Arcane Dust, Mushroom Medley, Giant Beehive and the Vial.'},
   {id:'bloodstone_frag',s:'w2',n:'Bloodstone Fragment',h:'From the Matthias chest.'},
   {id:'battery',s:'w3',n:'Bloodstone Battery (Charged)',h:'Battery from Stronghold of the Faithful; charge it with the machinery in Rata Novus.'},
-  {id:'soul_keep',s:'w3',n:'Soul of the Keep',prep:'Chak goop',h:'Stone Soul after Keep Construct; use chak goop to free the soul.'},
+  {id:'soul_keep',s:'w3',n:'Soul of the Keep',prep:'Chak goop',h:'Stone Soul after Keep Construct; use chak goop to free the soul.',
+    parts:[{id:'stone_soul',n:'Stone Soul',need:1,drop:'Keep Construct'}]},
   {id:'spirit_strings',s:'w3',n:'Spirit Strings',prep:'Itzel Spirit Poison from Jaka Itzel (Verdant Brink)',h:'Use the poison while killing Keep Construct.'},
   {id:'aurillium',s:'w3',n:'Tormented Aurillium',prep:'Polished Aurillium from Scavenger Rakatin (Auric Basin)',h:'Capture the energy of the Twisted Castle.'},
   {id:'bs_ecto',s:'w3',n:'Bloodstone-Infused Ectoplasm',h:'Found inside the Twisted Castle.'},
   {id:'goblet',s:'w3',n:'White Mantle Ritual Goblet',h:'From the Xera chest.'},
-  {id:'crystal_heart',s:'e2',n:'Crystalline Heart',h:'Crafted with 100 Crystalline Ingots. Every heart below needs it.'},
+  {id:'crystal_heart',s:'e2',n:'Crystalline Heart',h:'Bring 100 Crystalline Ingots to an armor master craftsman in Lion\'s Arch. Every heart below needs it.',
+    parts:[{id:'ingots',n:'Crystalline Ingots',need:100,step:'make or farm them'}]},
   {id:'vine_heart',s:'e2',n:'Vine Heart',h:'Infuse with octovine essence in Auric Basin.'},
   {id:'windy_heart',s:'e2',n:'Windy Heart',h:'Get buffeted by a wyvern in Verdant Brink.'},
   {id:'ley_heart',s:'e2',n:'Ley-Infused Heart',h:"Ley lines underneath Dragon's Stand."},
@@ -154,18 +190,23 @@ const ITEMS=[
   {id:'redeemed_heart',s:'w4',n:'Redeemed Heart',h:'Activate the heart and /kneel at the Tree of Solitude. Do this one last.'},
 ];
 const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const PART={};ITEMS.forEach(i=>(i.parts||[]).forEach(pt=>{pt.item=i;PART[pt.id]=pt;}));
 const KEY='rp-envoy-tracker';
 const SYM=['','◐','✓'];
 
 let state=load();
 function load(){
-  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.players))return d;}catch(e){}
-  return {players:[],prog:{}};
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.players)){d.prog=d.prog||{};d.parts=d.parts||{};return d;}}catch(e){}
+  return {players:[],prog:{},parts:{}};
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(p,i)=>(state.prog[p]&&state.prog[p][i])||0;
+const getN=(p,k)=>(state.parts[p]&&state.parts[p][k])||0;
+// a drop counts as held if a later step already used it (e.g. energized threads)
+const effN=(p,k)=>Math.max(getN(p,k),...Object.values(PART).filter(x=>x.from===k).map(x=>getN(p,x.id)));
+function setN(p,k,v){(state.parts[p]=state.parts[p]||{});if(v>0)state.parts[p][k]=v;else delete state.parts[p][k];save();}
 function set(p,i,v){(state.prog[p]=state.prog[p]||{});if(v)state.prog[p][i]=v;else delete state.prog[p][i];save();}
 const done=(p,list)=>list.filter(i=>get(p,i.id)===2).length;
 const E1=ITEMS.filter(i=>['w1','w2','w3'].includes(i.s)), E2=ITEMS.filter(i=>['e2','w4'].includes(i.s));
@@ -173,7 +214,7 @@ const E1=ITEMS.filter(i=>['w1','w2','w3'].includes(i.s)), E2=ITEMS.filter(i=>['e
 function render(){
   const P=state.players, hideDone=$('hideDone').checked, hideHints=$('hideHints').checked;
   const g=$('grid');
-  if(!P.length){g.innerHTML='<tr><td class="empty">Add your players above to start tracking.</td></tr>';return;}
+  if(!P.length){g.innerHTML='<tr><td class="empty">Add your players above to start tracking.</td></tr>';renderSummary();return;}
   let h='<thead><tr><th class="item">Item</th>';
   P.forEach((p,ix)=>{h+=`<th class="player"><div class="nm">${esc(p)}</div><div class="pc">I ${done(p,E1)}/${E1.length} · II ${done(p,E2)}/${E2.length}</div>
     <div class="acts"><button class="small" data-rem="${ix}" title="Write a reminder for ${esc(p)}">Remind</button><button class="small" data-ren="${ix}" title="Rename">✎</button><button class="small danger" data-del="${ix}" title="Remove ${esc(p)}">✕</button></div></th>`;});
@@ -189,11 +230,62 @@ function render(){
         (hideHints?'':(i.prep?`<div class="prep">Prep: ${esc(i.prep)}</div>`:'')+`<div class="hint">${esc(i.h)}</div>`)+'</td>';
       P.forEach((p,ix)=>{const v=get(p,i.id);h+=`<td><button class="cell s${v}" data-p="${ix}" data-i="${i.id}" aria-label="${esc(p)}: ${esc(i.n)}: ${['not started','ready','collected'][v]}">${SYM[v]}</button></td>`;});
       h+='</tr>';
+      for(const pt of i.parts||[]){
+        h+=`<tr class="part"><td class="item"><span class="pn">↳ ${esc(pt.n)}</span> <span class="src">${esc(partSrc(pt))}</span></td>`;
+        P.forEach((p,ix)=>{
+          if(get(p,i.id)===2){h+='<td class="na">–</td>';return;}
+          const v=getN(p,pt.id),cls=v>=pt.need?'full':v>0?'some':'';
+          h+=`<td><span class="cnt-in ${cls}"><input type="number" min="0" max="${pt.need}" value="${v}" data-p="${ix}" data-pt="${pt.id}" aria-label="${esc(p)}: ${esc(pt.n)}"><span>/${pt.need}</span></span></td>`;
+        });
+        h+='</tr>';
+      }
     }
   }
   g.innerHTML=h+'</tbody>';
+  renderSummary();
 }
 
+function partSrc(pt){return pt.drop?pt.drop+(/chest|Pass/.test(pt.drop)?'':' chest')+(pt.note?', '+pt.note:''):(pt.step||'');}
+// ---- raid check summary ----
+function outsideSteps(p,i){
+  // what player p can do outside the raid now for item i
+  const out=[];
+  if(i.prep&&get(p,i.id)===0)out.push(`${i.prep} (for ${i.n})`);
+  for(const pt of i.parts||[]){
+    if(pt.drop)continue;
+    if(pt.from){const avail=effN(p,pt.from)-getN(p,pt.id);if(avail>0)out.push(`${pt.n}: ${avail} ready to do, ${pt.step}`);}
+    else if(getN(p,pt.id)<pt.need)out.push(`${pt.n} ${getN(p,pt.id)}/${pt.need}, ${pt.step}`);
+  }
+  return out;
+}
+function renderSummary(){
+  const P=state.players,f=$('focus').value;
+  const items=ITEMS.filter(i=>f==='all'||i.s===f);
+  const drops=new Map();
+  for(const i of items)for(const pt of i.parts||[]){
+    if(!pt.drop)continue;
+    const who=P.filter(p=>get(p,i.id)!==2&&effN(p,pt.id)<pt.need).map(p=>`${p} ${pt.need-effN(p,pt.id)}`);
+    if(!who.length)continue;
+    if(!drops.has(pt.drop))drops.set(pt.drop,[]);
+    drops.get(pt.drop).push(`<b>${esc(pt.n)}</b>${pt.note?' <span class="who">('+esc(pt.note)+')</span>':''}: <span class="who">${esc(who.join(', '))}</span>`);
+  }
+  $('sumDrops').innerHTML=!P.length?'<p class="status">Add players first.</p>':drops.size?'<ul>'+[...drops].map(([d,l])=>`<li>${esc(d)}<ul>${l.map(x=>'<li>'+x+'</li>').join('')}</ul></li>`).join('')+'</ul>':'<p class="status ok">Nobody needs a chest drop here.</p>';
+  const steps=P.map(p=>[p,items.filter(i=>get(p,i.id)!==2).flatMap(i=>outsideSteps(p,i))]).filter(x=>x[1].length);
+  $('sumSteps').innerHTML=!P.length?'':steps.length?'<ul>'+steps.map(([p,l])=>`<li><b>${esc(p)}</b><ul>${l.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></li>`).join('')+'</ul>':'<p class="status ok">Nothing to do outside the raid.</p>';
+}
+$('focus').innerHTML='<option value="all">All sections</option>'+SECTIONS.map(s=>`<option value="${s.k}">${esc(s.name)}</option>`).join('');
+$('focus').value=localStorage.getItem(KEY+':focus')||'w1';
+$('focus').onchange=()=>{localStorage.setItem(KEY+':focus',$('focus').value);renderSummary();};
+
+$('grid').addEventListener('input',e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.pt)return;
+  const pt=PART[t.dataset.pt],p=state.players[+t.dataset.p];
+  let v=Math.max(0,Math.min(pt.need,Math.floor(+t.value||0)));
+  setN(p,pt.id,v);
+  t.parentNode.className='cnt-in '+(v>=pt.need?'full':v>0?'some':'');
+  renderSummary();
+});
+$('grid').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pt)t.value=getN(state.players[+t.dataset.p],t.dataset.pt);});
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i){
@@ -204,11 +296,11 @@ $('grid').addEventListener('click',e=>{
   else if(b.dataset.ren){
     const ix=+b.dataset.ren,old=state.players[ix],nn=(prompt('Rename '+old,old)||'').trim().slice(0,40);
     if(!nn||nn===old)return;if(state.players.includes(nn)){alert(nn+' is already on the list.');return;}
-    state.players[ix]=nn;state.prog[nn]=state.prog[old]||{};delete state.prog[old];save();render();
+    state.players[ix]=nn;state.prog[nn]=state.prog[old]||{};delete state.prog[old];state.parts[nn]=state.parts[old]||{};delete state.parts[old];save();render();
   }else if(b.dataset.del){
     const p=state.players[+b.dataset.del];
     if(!confirm('Remove '+p+' and their progress?'))return;
-    state.players.splice(+b.dataset.del,1);delete state.prog[p];save();render();
+    state.players.splice(+b.dataset.del,1);delete state.prog[p];delete state.parts[p];save();render();
   }
 });
 
@@ -232,10 +324,13 @@ function reminderFor(p,onlyNext){
   const out=[`**${p}**: Envoy I ${done(p,E1)}/${E1.length} · Envoy II ${done(p,E2)}/${E2.length}`];
   for(const s of secs){
     const L=left.filter(i=>i.s===s.k);
-    const prep=L.filter(i=>i.prep&&get(p,i.id)===0);
+    const prep=L.flatMap(i=>outsideSteps(p,i));
     out.push(`__${s.name}__`);
-    if(prep.length){out.push('Get before the raid:');prep.forEach(i=>out.push(`- ${i.prep} (for ${i.n})`));out.push('Still to collect:');}
-    L.forEach(i=>out.push(`- ${i.n}${get(p,i.id)===1?' (ready ◐)':''}`));
+    if(prep.length){out.push('Do before the raid:');prep.forEach(x=>out.push(`- ${x}`));out.push('Still to collect:');}
+    L.forEach(i=>{
+      out.push(`- ${i.n}${get(p,i.id)===1?' (ready ◐)':''}`);
+      for(const pt of i.parts||[]){const v=effN(p,pt.id);if(v<pt.need)out.push(`  - ${pt.n} ${v}/${pt.need} (${partSrc(pt)})`);}
+    });
   }
   return out.join('\n');
 }
@@ -271,14 +366,20 @@ $('importFile').onchange=async e=>{
     const prog={};
     for(const p of players){prog[p]={};for(const [k,v] of Object.entries(d.prog[p]||{}))if(ITEM[k]&&(v===1||v===2))prog[p][k]=v;}
     if(state.players.length&&!confirm('Replace the current '+state.players.length+' players with the '+players.length+' in this file?'))return;
-    state={players,prog};save();render();
+    const parts={};
+    for(const p of players){parts[p]={};for(const [k,v] of Object.entries((d.parts||{})[p]||{})){const n=Math.floor(+v);if(PART[k]&&n>0)parts[p][k]=Math.min(n,PART[k].need);}}
+    state={players,prog,parts};save();render();
     $('ioStatus').textContent='Imported '+players.length+' players';$('ioStatus').className='status ok';
   }catch(err){$('ioStatus').textContent='That file is not a tracker export';$('ioStatus').className='status err';}
 };
 $('tsvBtn').onclick=()=>{
   const P=state.players;
   const lines=[['Section','Item',...P].join('\t')];
-  for(const i of ITEMS)lines.push([SECTIONS.find(s=>s.k===i.s).name,i.n,...P.map(p=>SYM[get(p,i.id)])].join('\t'));
+  for(const i of ITEMS){
+    const sec=SECTIONS.find(s=>s.k===i.s).name;
+    lines.push([sec,i.n,...P.map(p=>SYM[get(p,i.id)])].join('\t'));
+    for(const pt of i.parts||[])lines.push([sec,'  '+pt.n,...P.map(p=>getN(p,pt.id)+'/'+pt.need)].join('\t'));
+  }
   copy(lines.join('\n'),$('ioStatus'));
 };
 
