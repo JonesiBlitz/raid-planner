@@ -448,6 +448,10 @@ function renderSetup(root) {
         h('a', {href: raiderLink('demo', 'demo', 'Demo Squad')}, 'Demo raider form'),
         h('span', {class: 'muted', text: '·'}),
         h('a', {href: leaderLink('demo', 'demo', 'Demo Squad', 'demo')}, 'Demo leader view'))),
+    h('div', {class: 'card'},
+      h('h2', {text: 'Envoy progress tracker'}),
+      h('p', {class: 'hint', text: 'Track which Envoy armor collection items each player still needs and copy Discord reminders. Saved in your browser.'}),
+      h('div', {class: 'inline'}, h('a', {href: 'tracker.html'}, 'Open the tracker'))),
     footer());
 }
 

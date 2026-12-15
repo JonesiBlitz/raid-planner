@@ -4,11 +4,13 @@ A raid availability planner. Raiders answer in their own time zone; the leader s
 
 - **Planner:** https://jonesiblitz.github.io/raid-planner/
 - **Leader setup guide:** https://jonesiblitz.github.io/raid-planner/setup.html
+- **Envoy progress tracker:** https://jonesiblitz.github.io/raid-planner/tracker.html
 
 ## Files
 
 - `index.html` – the planner (leader setup, raider form, leader view).
 - `setup.html` – the leader setup guide.
+- `tracker.html` – Envoy armor collection tracker (saved in the leader's browser).
 - `Code.gs` – the Google Apps Script each leader pastes into their own Google Sheet.
 
 ## Hosting

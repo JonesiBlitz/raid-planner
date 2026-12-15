@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Envoy progress tracker · Raid Planner</title>
+<style>
+:root{
+  --bg:#0f1115;--panel:#171a21;--panel2:#1f232c;--line:#2b303b;--text:#e8eaef;--muted:#9aa3b2;
+  --accent:#e0aa45;--teal:#3fb6a8;--bad:#e46a6a;--good:#5cc77a;--radius:10px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.5}
+main{max-width:1200px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:1.65rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:0 0 10px}
+p{margin:0 0 10px}
+a{color:var(--teal)}
+.back{display:inline-block;margin-bottom:16px;font-size:.9rem}
+.sub{color:var(--muted);margin:0 0 22px;max-width:760px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:0 0 16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;min-width:220px}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:#1d1404;border-color:var(--accent);font-weight:650}
+button.small{padding:3px 8px;font-size:.8rem}
+button.danger:hover{border-color:var(--bad);color:var(--bad)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer}
+.status{font-size:.9rem;color:var(--muted);min-height:1.4em}
+.status.ok{color:var(--good)}.status.err{color:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-top:10px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;vertical-align:middle}
+th.item,td.item{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1;min-width:260px;max-width:360px}
+thead th{position:sticky;top:0;background:var(--panel2);z-index:2;vertical-align:bottom}
+thead th.item{z-index:3;background:var(--panel2)}
+th.player{min-width:92px}
+th.player .nm{font-weight:650;word-break:break-word}
+th.player .pc{color:var(--muted);font-weight:400;font-size:.8rem}
+th.player .acts{display:flex;gap:4px;justify-content:center;margin-top:4px;flex-wrap:wrap}
+tr.sec td{background:var(--panel2);text-align:left;font-weight:650;color:var(--accent);position:sticky;left:0}
+tr.sec td .where{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:8px}
+td.item .nm{font-weight:600}
+td.item .hint{color:var(--muted);font-size:.8rem;line-height:1.35;margin-top:2px}
+td.item .prep{color:var(--accent);font-size:.8rem;margin-top:2px}
+td.item .cnt{color:var(--muted);font-size:.78rem;float:right;margin-left:8px}
+tr.alldone td.item .nm{color:var(--muted)}
+.cell{width:34px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:1rem;line-height:1;padding:0;color:var(--muted)}
+.cell.s1{background:#3a2f17;border-color:var(--accent);color:var(--accent)}
+.cell.s2{background:#1d3b27;border-color:var(--good);color:var(--good)}
+.empty{color:var(--muted);padding:24px;text-align:center}
+textarea{width:100%;min-height:180px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.45 ui-monospace,Consolas,monospace}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← Back to the planner</a>
+<h1>Envoy progress tracker</h1>
+<p class="sub">Track each player’s Envoy Armor I and II collection items, then copy a Discord reminder of what each one still needs. Everything is saved in this browser only. Use <b>Export</b> to back it up or move it to another computer.</p>
+
+<div class="card">
+  <div class="row">
+    <input type="text" id="newName" placeholder="Player name (e.g. Blitz)" maxlength="40" aria-label="Player name">
+    <button class="primary" id="addBtn">Add player</button>
+    <span style="flex:1"></span>
+    <label class="chk"><input type="checkbox" id="hideHints"> Hide hints</label>
+    <label class="chk"><input type="checkbox" id="hideDone"> Hide items everyone has</label>
+  </div>
+  <div class="legend">
+    <span><button class="cell" tabindex="-1" aria-hidden="true"></button> Not started</span>
+    <span><button class="cell s1" tabindex="-1" aria-hidden="true">◐</button> Has the item from outside the raid (ready)</span>
+    <span><button class="cell s2" tabindex="-1" aria-hidden="true">✓</button> Collected</span>
+    <span>Click a box to cycle it. Only items that need prep have a “ready” step.</span>
+  </div>
+</div>
+
+<div class="wrap"><table id="grid"></table></div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Reminder</h2>
+  <p class="status" id="remHelp">Click <b>Remind</b> under a player’s name, or remind everyone at once.</p>
+  <div class="row" style="margin-bottom:8px">
+    <button id="remAll">Remind everyone</button>
+    <button id="remCopy" class="primary">Copy to clipboard</button>
+    <label class="chk"><input type="checkbox" id="remOnlyNext" checked> Only the next wing (W1 before W2…)</label>
+    <span class="status" id="remStatus"></span>
+  </div>
+  <textarea id="remText" readonly aria-label="Reminder text"></textarea>
+</div>
+
+<div class="card">
+  <h2>Backup & Google Sheets</h2>
+  <div class="row">
+    <button id="exportBtn">Export (.json)</button>
+    <button id="importBtn">Import (.json)</button>
+    <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+    <button id="tsvBtn">Copy table for Google Sheets</button>
+    <span class="status" id="ioStatus"></span>
+  </div>
+  <p class="status" style="margin-top:8px">“Copy table” copies a tab-separated grid you can paste straight into a sheet (✓ collected, ◐ ready, blank not started).</p>
+</div>
+</main>
+
+<script>
+'use strict';
+const WIKI='https://wiki.guildwars2.com/wiki/';
+// s: section key. prep: something to fetch outside the raid first (enables the "ready" step).
+const SECTIONS=[
+  {k:'w1',name:'Envoy I · Wing 1 Spirit Vale',where:'VG, Spirit Woods, Gorseval, Sabetha'},
+  {k:'w2',name:'Envoy I · Wing 2 Salvation Pass',where:'Spirit Quest Tonic chain, Matthias'},
+  {k:'w3',name:'Envoy I · Wing 3 Stronghold of the Faithful',where:'Keep Construct, Twisted Castle, Xera'},
+  {k:'e2',name:'Envoy II · Hearts',where:'Crafting, HoT maps, fractals'},
+  {k:'w4',name:'Envoy II · Wing 4 Bastion of the Penitent',where:'Cairn, Recreation Sector, Deimos, Tree of Solitude'},
+];
+const ITEMS=[
+  {id:'living_crystal',s:'w1',n:'Infused Living Crystal',prep:'Living Crystal from the Earth Elemental (Tangled Depths)',h:'Charge it at the pillars after killing Vale Guardian.'},
+  {id:'auric_crystal',s:'w1',n:'Auric Energy Crystal',h:'Energy Crystal drops from Vale Guardian; charge it in the Inner Chamber of Tarir (Auric Basin).'},
+  {id:'soul_mirror',s:'w1',n:'Infused Soul Mirror',prep:'Soul Mirror from Burnisher Kengo (Auric Basin)',h:'Charge it at the lit ghost sconce at the exit of Spirit Woods.'},
+  {id:'ectoplasm',s:'w1',n:'Coagulated Ectoplasm',h:'Collect Ectoplasmic Residue in Spirit Woods.'},
+  {id:'spirit_weave',s:'w1',n:'Spirit Weave',h:'Spirit Threads from Gorseval; energize them with a chak gerent kill near the Ley-Line Confluence (Tangled Depths). Combine 5.'},
+  {id:'core_flame',s:'w1',n:'Core of Flame',h:'Flame Core from the Sabetha chest.'},
+  {id:'arcane_dust',s:'w2',n:'Arcane Dust',h:'Powdered Aurillium from high above central Tarir + Bloodstone Powder from Salvation Pass.'},
+  {id:'mushroom',s:'w2',n:'Mushroom Medley',prep:'Noxious Mushroom Cap, Mushroom Emperor Gills, Orrian Truffle, Sawgill Mushroom',h:'Combine the four mushrooms.'},
+  {id:'beehive',s:'w2',n:'Giant Beehive',h:'From the trees high above Salvation Pass.'},
+  {id:'vial',s:'w2',n:'Vial of Forsaken Thicket Waters',h:'From the fountains in the Temple of Salvation.'},
+  {id:'tonic',s:'w2',n:'Spirit Quest Tonic',h:'Combine Arcane Dust, Mushroom Medley, Giant Beehive and the Vial.'},
+  {id:'bloodstone_frag',s:'w2',n:'Bloodstone Fragment',h:'From the Matthias chest.'},
+  {id:'battery',s:'w3',n:'Bloodstone Battery (Charged)',h:'Battery from Stronghold of the Faithful; charge it with the machinery in Rata Novus.'},
+  {id:'soul_keep',s:'w3',n:'Soul of the Keep',prep:'Chak goop',h:'Stone Soul after Keep Construct; use chak goop to free the soul.'},
+  {id:'spirit_strings',s:'w3',n:'Spirit Strings',prep:'Itzel Spirit Poison from Jaka Itzel (Verdant Brink)',h:'Use the poison while killing Keep Construct.'},
+  {id:'aurillium',s:'w3',n:'Tormented Aurillium',prep:'Polished Aurillium from Scavenger Rakatin (Auric Basin)',h:'Capture the energy of the Twisted Castle.'},
+  {id:'bs_ecto',s:'w3',n:'Bloodstone-Infused Ectoplasm',h:'Found inside the Twisted Castle.'},
+  {id:'goblet',s:'w3',n:'White Mantle Ritual Goblet',h:'From the Xera chest.'},
+  {id:'crystal_heart',s:'e2',n:'Crystalline Heart',h:'Crafted with 100 Crystalline Ingots. Every heart below needs it.'},
+  {id:'vine_heart',s:'e2',n:'Vine Heart',h:'Infuse with octovine essence in Auric Basin.'},
+  {id:'windy_heart',s:'e2',n:'Windy Heart',h:'Get buffeted by a wyvern in Verdant Brink.'},
+  {id:'ley_heart',s:'e2',n:'Ley-Infused Heart',h:"Ley lines underneath Dragon's Stand."},
+  {id:'cult_heart',s:'e2',n:'Cultivated Heart',h:'High in the Great Tree, Tangled Depths.'},
+  {id:'burning_heart',s:'e2',n:'Burning Heart',h:'Inside the Volcanic Fractal.'},
+  {id:'frozen_heart',s:'e2',n:'Frozen Heart',h:'Inside the Snowblind Fractal.'},
+  {id:'sodden_heart',s:'e2',n:'Sodden Heart',h:'Inside the Aquatic Ruins Fractal.'},
+  {id:'penitent_heart',s:'w4',n:'Penitent Heart',h:'Infuse inside Bastion of the Penitent.'},
+  {id:'jade_heart',s:'w4',n:'Jade Heart',h:'Activate the heart; survive Cairn without being hit by Spatial Manipulation.'},
+  {id:'protected_heart',s:'w4',n:'Protected Heart',h:'Activate the heart; survive the Recreation Sector after being protected by its defenses.'},
+  {id:'tormented_heart',s:'w4',n:'Tormented Heart',h:'Activate the heart; absorb energy from Rigom.'},
+  {id:'demonic_heart',s:'w4',n:'Demonic Heart',h:'Activate the heart and kill Deimos.'},
+  {id:'redeemed_heart',s:'w4',n:'Redeemed Heart',h:'Activate the heart and /kneel at the Tree of Solitude. Do this one last.'},
+];
+const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const KEY='rp-envoy-tracker';
+const SYM=['','◐','✓'];
+
+let state=load();
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.players))return d;}catch(e){}
+  return {players:[],prog:{}};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(p,i)=>(state.prog[p]&&state.prog[p][i])||0;
+function set(p,i,v){(state.prog[p]=state.prog[p]||{});if(v)state.prog[p][i]=v;else delete state.prog[p][i];save();}
+const done=(p,list)=>list.filter(i=>get(p,i.id)===2).length;
+const E1=ITEMS.filter(i=>['w1','w2','w3'].includes(i.s)), E2=ITEMS.filter(i=>['e2','w4'].includes(i.s));
+
+function render(){
+  const P=state.players, hideDone=$('hideDone').checked, hideHints=$('hideHints').checked;
+  const g=$('grid');
+  if(!P.length){g.innerHTML='<tr><td class="empty">Add your players above to start tracking.</td></tr>';return;}
+  let h='<thead><tr><th class="item">Item</th>';
+  P.forEach((p,ix)=>{h+=`<th class="player"><div class="nm">${esc(p)}</div><div class="pc">I ${done(p,E1)}/${E1.length} · II ${done(p,E2)}/${E2.length}</div>
+    <div class="acts"><button class="small" data-rem="${ix}" title="Write a reminder for ${esc(p)}">Remind</button><button class="small" data-ren="${ix}" title="Rename">✎</button><button class="small danger" data-del="${ix}" title="Remove ${esc(p)}">✕</button></div></th>`;});
+  h+='</tr></thead><tbody>';
+  for(const s of SECTIONS){
+    const items=ITEMS.filter(i=>i.s===s.k);
+    const rows=items.filter(i=>!(hideDone&&P.every(p=>get(p,i.id)===2)));
+    if(!rows.length)continue;
+    h+=`<tr class="sec"><td colspan="${P.length+1}">${esc(s.name)}<span class="where">${esc(s.where)}</span></td></tr>`;
+    for(const i of rows){
+      const n=P.filter(p=>get(p,i.id)===2).length;
+      h+=`<tr class="${n===P.length?'alldone':''}"><td class="item"><span class="cnt">${n}/${P.length}</span><a class="nm" href="${WIKI+encodeURIComponent(i.n.replace(/ /g,'_'))}" target="_blank" rel="noopener">${esc(i.n)}</a>`+
+        (hideHints?'':(i.prep?`<div class="prep">Prep: ${esc(i.prep)}</div>`:'')+`<div class="hint">${esc(i.h)}</div>`)+'</td>';
+      P.forEach((p,ix)=>{const v=get(p,i.id);h+=`<td><button class="cell s${v}" data-p="${ix}" data-i="${i.id}" aria-label="${esc(p)}: ${esc(i.n)}: ${['not started','ready','collected'][v]}">${SYM[v]}</button></td>`;});
+      h+='</tr>';
+    }
+  }
+  g.innerHTML=h+'</tbody>';
+}
+
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.i){
+    const p=state.players[+b.dataset.p],i=ITEM[b.dataset.i],v=get(p,i.id);
+    set(p,i.id,i.prep?(v+1)%3:(v===2?0:2));render();
+    const nb=document.querySelector(`.cell[data-p="${b.dataset.p}"][data-i="${i.id}"]`);if(nb)nb.focus();
+  }else if(b.dataset.rem){showReminder([state.players[+b.dataset.rem]]);}
+  else if(b.dataset.ren){
+    const ix=+b.dataset.ren,old=state.players[ix],nn=(prompt('Rename '+old,old)||'').trim().slice(0,40);
+    if(!nn||nn===old)return;if(state.players.includes(nn)){alert(nn+' is already on the list.');return;}
+    state.players[ix]=nn;state.prog[nn]=state.prog[old]||{};delete state.prog[old];save();render();
+  }else if(b.dataset.del){
+    const p=state.players[+b.dataset.del];
+    if(!confirm('Remove '+p+' and their progress?'))return;
+    state.players.splice(+b.dataset.del,1);delete state.prog[p];save();render();
+  }
+});
+
+function addPlayer(){
+  const n=$('newName').value.trim().slice(0,40);if(!n)return;
+  if(state.players.includes(n)){$('newName').select();return;}
+  state.players.push(n);save();$('newName').value='';render();$('newName').focus();
+}
+$('addBtn').onclick=addPlayer;
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer();});
+$('hideDone').onchange=$('hideHints').onchange=()=>{localStorage.setItem(KEY+':view',JSON.stringify({d:$('hideDone').checked,h:$('hideHints').checked}));render();};
+try{const v=JSON.parse(localStorage.getItem(KEY+':view')||'{}');$('hideDone').checked=!!v.d;$('hideHints').checked=!!v.h;}catch(e){}
+
+// ---- reminders (Discord markdown) ----
+let lastRem=null;
+function reminderFor(p,onlyNext){
+  const left=ITEMS.filter(i=>get(p,i.id)!==2);
+  if(!left.length)return `**${p}**: all Envoy I and II items collected 🎉`;
+  let secs=SECTIONS.filter(s=>left.some(i=>i.s===s.k));
+  if(onlyNext)secs=secs.slice(0,1);
+  const out=[`**${p}**: Envoy I ${done(p,E1)}/${E1.length} · Envoy II ${done(p,E2)}/${E2.length}`];
+  for(const s of secs){
+    const L=left.filter(i=>i.s===s.k);
+    const prep=L.filter(i=>i.prep&&get(p,i.id)===0);
+    out.push(`__${s.name}__`);
+    if(prep.length){out.push('Get before the raid:');prep.forEach(i=>out.push(`- ${i.prep} (for ${i.n})`));out.push('Still to collect:');}
+    L.forEach(i=>out.push(`- ${i.n}${get(p,i.id)===1?' (ready ◐)':''}`));
+  }
+  return out.join('\n');
+}
+function showReminder(players){
+  lastRem=players;
+  const t=players.map(p=>reminderFor(p,$('remOnlyNext').checked)).join('\n\n');
+  $('remText').value=t;$('remStatus').textContent=t.length>2000?`${t.length} characters: over Discord’s 2000 limit, send it in parts`:`${t.length} characters`;
+  $('remStatus').className='status'+(t.length>2000?' err':'');
+  $('remText').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('remAll').onclick=()=>{if(state.players.length)showReminder(state.players.slice());};
+$('remOnlyNext').onchange=()=>{if(lastRem)showReminder(lastRem.filter(p=>state.players.includes(p)));};
+async function copy(text,el){
+  try{await navigator.clipboard.writeText(text);el.textContent='Copied';el.className='status ok';}
+  catch(e){el.textContent='Could not copy; select the text and copy it yourself';el.className='status err';}
+}
+$('remCopy').onclick=()=>{if($('remText').value)copy($('remText').value,$('remStatus'));};
+
+// ---- backup / sheets ----
+$('exportBtn').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:'application/json'}));
+  a.download='envoy-progress-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||!Array.isArray(d.players)||typeof d.prog!=='object')throw 0;
+    const players=d.players.map(x=>String(x).trim().slice(0,40)).filter((x,i,a)=>x&&a.indexOf(x)===i);
+    const prog={};
+    for(const p of players){prog[p]={};for(const [k,v] of Object.entries(d.prog[p]||{}))if(ITEM[k]&&(v===1||v===2))prog[p][k]=v;}
+    if(state.players.length&&!confirm('Replace the current '+state.players.length+' players with the '+players.length+' in this file?'))return;
+    state={players,prog};save();render();
+    $('ioStatus').textContent='Imported '+players.length+' players';$('ioStatus').className='status ok';
+  }catch(err){$('ioStatus').textContent='That file is not a tracker export';$('ioStatus').className='status err';}
+};
+$('tsvBtn').onclick=()=>{
+  const P=state.players;
+  const lines=[['Section','Item',...P].join('\t')];
+  for(const i of ITEMS)lines.push([SECTIONS.find(s=>s.k===i.s).name,i.n,...P.map(p=>SYM[get(p,i.id)])].join('\t'));
+  copy(lines.join('\n'),$('ioStatus'));
+};
+
+render();
+</script>
+</body>
+</html>
